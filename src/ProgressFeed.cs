@@ -5,9 +5,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Web.Script.Serialization;
 using System.Reflection;
-[assembly:AssemblyVersion("0.1.0.0")]
-[assembly:AssemblyFileVersion("0.1.0.0")]
-[assembly:AssemblyInformationalVersion("0.1.0")]
+[assembly:AssemblyVersion("0.1.1.0")]
+[assembly:AssemblyFileVersion("0.1.1.0")]
+[assembly:AssemblyInformationalVersion("0.1.1")]
 [assembly:AssemblyProduct("Codex Pet")]
 [assembly:AssemblyDescription("Codex Pet · 同学版 · 任务进度与估时反馈")]
 partial class MonitorData {

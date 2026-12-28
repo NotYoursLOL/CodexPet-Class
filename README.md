@@ -2,7 +2,7 @@
 
 <img src="src/dragon.png" width="100" alt="GPT 白龙娘头像" align="right">
 
-在 Windows 10/11 x64 上查看 Codex 任务进度与剩余时间。每台电脑独立记录和校准，统计留在本机。独立非官方工具。
+在 Windows 10/11 x64 上查看 Codex 任务进度与剩余时间。应用图标和封面使用 GPT 白龙娘，悬浮窗与贴边栏保留大肥鱼动画。每台电脑独立记录和校准，统计留在本机。独立非官方工具。
 
 [下载 Windows 版](https://github.com/NotYoursLOL/CodexPet-Class/releases/latest) · [提交反馈](https://github.com/NotYoursLOL/CodexPet-Class/issues/new/choose) · [查看已有问题](https://github.com/NotYoursLOL/CodexPet-Class/issues)
 
@@ -11,6 +11,10 @@
 将这句话发给 Windows 上的 Codex。
 
 > 请从 https://github.com/NotYoursLOL/CodexPet-Class 的最新 Release 下载并核验 Windows 安装包，按 README 安装桌宠和全局 codex-pet-progress Skill，保留已有规则、仅在本机记录估时，验证桌面快捷方式和数据记录，并告诉我如何反馈。
+
+### 已安装旧版
+
+从右键菜单退出同学版，下载并校验最新的 Windows ZIP，在新目录解压后运行 Install.cmd。使用源码的同学在 main 分支执行 `git pull --ff-only` 后重新运行 Install.cmd，会自动重新编译。保留原安装目录即可沿用估时记录和设置。
 
 ### 安装与自检
 
@@ -42,6 +46,8 @@
 卸载时先退出同学版，删除桌面 CodexPet Class 快捷方式，从 AGENTS.md 中移除 codexpet-class:start 至 codexpet-class:end 的完整标记段，移除同学版安装的 Skill。最后按需备份数据并删除同学版安装目录。避免用安装前的备份覆盖后来修改的其他规则。
 
 ## 贡献
+
+请先 Fork 仓库，在自己的分支提交修改，再向本仓库的 main 分支发起 Pull Request。维护者会在合并前审核改动。
 
 在源码目录执行 `powershell -NoProfile -File .\Build.ps1` 构建，执行 `python -X utf8 -m unittest discover` 测试。提交 PR 时给出复现步骤和测试结果，仅使用合成样本。图标来源与提示词见 [ARTWORK.md](ARTWORK.md)。
 

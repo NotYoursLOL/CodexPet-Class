@@ -42,7 +42,8 @@ sealed class Feedback : Form {
         BackColor=Color.White;
         ForeColor=Theme.Ink;
         ClientSize=new Size(550,492);
-        Place(new PictureBox{SizeMode=PictureBoxSizeMode.Zoom,Image=Theme.Avatar},22,18,51,51,"");
+        var portrait=Place(new PictureBox(),22,18,51,51,"");
+        portrait.Paint+=(sender,e)=>Theme.Draw(e.Graphics,portrait.ClientRectangle,0,false);
         Place(new Label{Font=new Font(Font.FontFamily,14,FontStyle.Bold)},86,16,440,30,"我的估时表现");
         Place(new Label{ForeColor=Teal},87,47,450,24,"最近 100 轮内的有效首次预测，已扣除可识别的等待时间");
         stats.Multiline=stats.ReadOnly=true;

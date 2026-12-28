@@ -52,7 +52,8 @@ def install(dest, home, desktop, repo, launch):
     definition = ("---\nname: codex-pet-progress\n"
                   "description: 在本机 CodexPet 记录使用工具的任务阶段，跟踪进度和估时，支持导出自愿反馈。\n"
                   "---\n\n"+block+"\n")
-    if not (HERE/"bin"/"CodexPet.exe").exists():
+    # A source checkout may still have a binary built before git pull.
+    if (HERE/"Build.ps1").is_file():
         subprocess.run([str(PS),"-NoProfile","-ExecutionPolicy","Bypass","-File",str(HERE/"Build.ps1")],check=True)
     dest.mkdir(parents=True,exist_ok=True)
     if exe.exists() and not (dest/"runtime.json").exists():

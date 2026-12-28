@@ -362,8 +362,9 @@ partial class Island:Form{
  void PaintIslandFrame(Graphics g){var save=g.Save();g.ScaleTransform(zoom,zoom);PaintBody(g);g.Restore(save);Grip.Draw(g);}
  void PaintBody(Graphics g){int Width=logicalWidth,Height=(int)(ClientSize.Height/zoom);g.SmoothingMode=SmoothingMode.AntiAlias;var s=Current;var color=s!=null&&s.State.StartsWith("等待")?Color.Wheat:s!=null&&!s.Active?Color.LightSteelBlue:Theme.Lilac;
  g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+ int pose=s==null?0:s.Active?(s.State.StartsWith("等待")?2:1):s.State=="本轮完成"&&DateTime.UtcNow-s.Updated<TimeSpan.FromSeconds(45)?3:0;
  if(Edge){
- Theme.Draw(g,new Rectangle((Rail-49)/2,5,49,49));RailLabel(g);
+ Theme.Draw(g,new Rectangle((Rail-49)/2,5,49,49),pose,true);RailLabel(g);
  var circle=new Rectangle((Rail-50)/2,82,50,50);
  using(var pen=new Pen(Theme.Track,5))g.DrawEllipse(pen,circle);
  var dockProgress=IslandProgress.Read(s,DateTime.UtcNow);
@@ -485,6 +486,9 @@ partial class Island {
  Color CardColor(int position){return CardColors[position%CardColors.Length];}
  void InitCards(){
  alphaIsland=true;
+ MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Left && e.X<74*zoom){petPressed=true;Invalidate();}};
+ MouseUp+=(o,e)=>ReleasePet();
+ MouseCaptureChanged+=(o,e)=>{if(!Capture)ReleasePet();};
  ringFont=new Font("Segoe UI",9,FontStyle.Bold,GraphicsUnit.Pixel);
  cardTimer.Interval=30;cardTimer.Tick+=(o,e)=>CardTick();
  VisibleChanged+=(o,e)=>{if(Visible){rotateAt=cardClock.ElapsedMilliseconds+3000;cardTimer.Start();}else cardTimer.Stop();};
@@ -511,6 +515,7 @@ partial class Island {
  }
  void CardTick(){
  long now=cardClock.ElapsedMilliseconds;
+ AnimateCompanion(now,PointToClient(Cursor.Position));
  if(animatedWidth!=TargetWidth){
  int d=TargetWidth-animatedWidth;animatedWidth+=Math.Sign(d)*Math.Min(Math.Abs(d),Math.Max(2,Math.Abs(d)/3));ApplySize();
  var area=Screen.FromControl(this).WorkingArea;if(Right>area.Right)Left=Math.Max(area.Left,area.Right-Width);
@@ -524,7 +529,7 @@ partial class Island {
  long now=cardClock.ElapsedMilliseconds;rotateAt=now+3000;
  if(target==index)return;
  outgoing=SystemInformation.IsMenuAnimationEnabled?Current:null;slideDirection=direction;slideAt=now;
- index=target;Current=cards[index];Progress=metrics[Current];Invalidate();
+ index=target;Current=cards[index];Progress=metrics[Current];nodAt=now;Invalidate();
  }
  string ActionText(Session s){
  if(s==null)return "等待任务";if(s.External&&s.Active&&s.ReportedStatus=="active")return s.Title;if(s.External&&s.ReportedStatus=="recent")return "最近活动";
@@ -586,11 +591,74 @@ partial class Island {
  Theme.Meter(g,new Rectangle(0,36,93,3),Math.Max(0,p.Percent),100,CardTrack,CardColor(position));
  g.Restore(clip);
  }
+ // Pointer proximity is sampled without activating the floating window.
+ bool petPressed;
+ double attention,velocity,lean,compression;
+ long nodAt=-2000,lastMotion;
+ void ReleasePet(){if(petPressed){petPressed=false;Invalidate();}}
+ internal void AnimateCompanion(long now,Point mouse){
+
+ double dx=mouse.X/zoom-38,dy=mouse.Y/zoom-36;
+ double target=Math.Max(0,1-Math.Sqrt(dx*dx+dy*dy)/92);
+ double aim=target*Math.Max(-1,Math.Min(1,dx/24));
+ double dt=Math.Min(.045,Math.Max(.001,(now-lastMotion)/1000.0));lastMotion=now;
+ double old=attention,oldLean=lean,oldPress=compression;
+ double press=petPressed?1:0;
+ if(SystemInformation.IsMenuAnimationEnabled){
+ velocity+=(130*(target-attention)-17*velocity)*dt;
+ attention+=velocity*dt;lean+=(aim-lean)*Math.Min(1,dt*14);
+ compression+=(press-compression)*Math.Min(1,dt*19);
+ }else{attention=target>.2?1:0;velocity=0;lean=0;compression=press;}
+ if(SystemInformation.IsMenuAnimationEnabled || Math.Abs(attention-old)+Math.Abs(lean-oldLean)+Math.Abs(compression-oldPress)>.001 || now-nodAt<420)
+ Invalidate(new Rectangle(0,0,(int)Math.Ceiling(76*zoom),Height));
+ }
+ enum SwingState{Idle,Working,Finished}
+ SwingState swingState;long swingStart;
+ SwingState SwingMode(){
+ if(Current==null)return SwingState.Idle;
+ if(Current.State=="本轮完成")return SwingState.Finished;
+ if(!Current.Active || Current.DisplayState.StartsWith("等待") || Current.DisplayState=="近期无新活动" || Progress.Detail.StartsWith("等待"))return SwingState.Idle;
+ return SwingState.Working;
+ }
+ void DrawSlip(Graphics g,float x,float y,bool stamped){
+ var r=new RectangleF(x-5,y-4,10,8);
+ using(var b=new SolidBrush(CardPaper))g.FillRectangle(b,r);
+ using(var p=new Pen(CardMuted,1))g.DrawRectangle(p,r.X,r.Y,r.Width,r.Height);
+ using(var p=new Pen(stamped?CardColor(1):CardMuted,1.2f)){
+ if(stamped)g.DrawLines(p,new[]{new PointF(x-3,y),new PointF(x-1,y+2),new PointF(x+3,y-2)});else g.DrawLine(p,x-3,y,x+3,y);}
+ }
+ void DrawCompanion(Graphics g){
+ SwingState mode=SwingMode();long now=cardClock.ElapsedMilliseconds;
+ if(mode!=swingState){swingStart=now;swingState=mode;}
+ bool animate=SystemInformation.IsMenuAnimationEnabled;
+ double t=animate?(now-swingStart)/1000.0:0,work=t%4.4/4.4,celebrate=t%5.6;
+ double phase=work*2*Math.PI;
+ double sway=mode==SwingState.Working?-Math.Cos(phase)*.22:Math.Sin(t*1.25)*(mode==SwingState.Idle?.085:.055);
+ float x=37+(float)(50*Math.Sin(sway)),seat=65+(float)(50*(Math.Cos(sway)-1));
+ using(var rope=new Pen(Color.FromArgb(111,105,128),1.4f)){
+ g.DrawLine(rope,22,0,x-14,seat);g.DrawLine(rope,51,0,x+14,seat);}
+ using(var plank=new Pen(Color.FromArgb(139,119,143),3))g.DrawLine(plank,x-17,seat,x+17,seat);
+ double hop=0;
+ if(mode==SwingState.Finished){
+ if(celebrate<1.25)hop=-8*Math.Pow(Math.Sin(celebrate*Math.PI/.625),2);
+ var bell=g.Save();g.TranslateTransform(59,14);g.RotateTransform(animate?(float)(25*Math.Sin(t*17)*Math.Exp(-Math.Max(0,celebrate-.55)*3)):0);
+ using(var p=new Pen(CardMuted,1.3f))g.DrawLine(p,0,-15,0,1);
+ var points=new[]{new Point(-2,0),new Point(2,0),new Point(5,8),new Point(-5,8)};
+ using(var b=new SolidBrush(Color.FromArgb(239,190,92)))g.FillPolygon(b,points);
+ using(var p=new Pen(CardMuted,1))g.DrawPolygon(p,points);g.Restore(bell);
+ }else if(mode==SwingState.Working){DrawSlip(g,7,65,false);DrawSlip(g,67,64,true);}
+ var body=g.Save();g.TranslateTransform(x+(float)lean*2,seat+(float)hop);
+ g.RotateTransform((float)(-sway*22+lean*4));g.ScaleTransform((float)(1+.07*compression),(float)(1-.14*compression));
+ int pose=mode==SwingState.Finished||petPressed?3:mode==SwingState.Working?(work<.55?1:2):0;
+ Theme.Draw(g,new Rectangle(-28,-54,56,56),pose,animate,true);g.Restore(body);
+ if(mode==SwingState.Working && work>.08 && work<.58)DrawSlip(g,x+10,seat-8,work>.48);
+ if(mode==SwingState.Idle){float rise=(float)(t%4/4);using(var pen=new Pen(CardMuted,1))g.DrawEllipse(pen,x+16+rise*3,seat-38-rise*8,2+rise*3,2+rise*3);}
+ }
  public int CardCount{get{return cards.Count;}}
  public int RingCount{get{return VisibleRings;}}
  public int SelectedIndex{get{return index;}}
  void DrawCards(Graphics g){
- Theme.Draw(g,new Rectangle(6,6,63,63));
+ DrawCompanion(g);
  Theme.Surface(g,new Rectangle(75,14,logicalWidth-75,48),CardPaper,18);
  g.TranslateTransform(0,18);
  var clip=g.Save();g.TranslateTransform(89,0);g.SetClip(new Rectangle(0,0,100,39));

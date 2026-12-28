@@ -6,7 +6,7 @@ from install import HERE, FILES, PS
 
 if __name__ == "__main__":
     subprocess.run([str(PS), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(HERE/"Build.ps1")],check=True)
-    target = HERE.parent / "CodexPet-Class-0.1.0-Windows.zip"
+    target = HERE.parent / "CodexPet-Class-0.1.1-Windows.zip"
     names = [*FILES, "progress.md", "Install.cmd", "install.py", "bin/CodexPet.exe"]
     if (HERE/"repository.txt").exists():
         names.append("repository.txt")
