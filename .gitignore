@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.lnk
+*.bak
+*.tmp
+*.sqlite*
+*.zip
+*.log
+bin/
+timing/
+runtime.json
+data-root.txt
+issues.txt
+size-*.txt
+.venv/
